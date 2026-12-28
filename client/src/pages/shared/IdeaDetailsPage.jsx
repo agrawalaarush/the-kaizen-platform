@@ -10,6 +10,7 @@ import {
   getIdeaById,
   approveIdea,
   rejectIdea,
+  updateIdeaStatus,
   deleteIdea,
 } from "../../services/ideaService";
 
@@ -21,6 +22,11 @@ import {
 import Loading from "../../components/Loading";
 import StatusBadge from "../../components/StatusBadge";
 import ReviewModal from "../../components/ReviewModal";
+
+const NEXT_STEP = {
+  Approved: ["In Progress", "Start work"],
+  "In Progress": ["Implemented", "Mark as implemented"],
+};
 
 function IdeaDetailsPage() {
   const { id } = useParams();
@@ -41,6 +47,9 @@ function IdeaDetailsPage() {
 
   const [reviewAction, setReviewAction] =
     useState("");
+
+  const [isMoving, setIsMoving] =
+    useState(false);
 
   const token =
     localStorage.getItem("token");
@@ -155,6 +164,27 @@ toast.success(
       }
     };
 
+  const handleAdvance = async (status) => {
+    setIsMoving(true);
+
+    try {
+      const data = await updateIdeaStatus(id, status, token);
+
+      toast.success(data.message);
+    } catch (error) {
+      console.error(error);
+
+      toast.error(
+        error?.response?.data?.message ||
+          "Failed to update the idea"
+      );
+    }
+
+    // Also after an error: someone else may have moved the idea.
+    await fetchIdea();
+    setIsMoving(false);
+  };
+
     const handleDeleteIdea = async () => {
   const confirmed = window.confirm(
     "Are you sure you want to delete this idea?"
@@ -209,6 +239,10 @@ toast.success(
       </div>
     );
   }
+
+  const canReview =
+    user?.role === "Reviewer" || user?.role === "Admin";
+  const nextStep = canReview && NEXT_STEP[idea.status];
 
   const canDelete =
   user &&
@@ -297,8 +331,7 @@ toast.success(
         </div>
 
         <hr className="my-8" />
-                {(user?.role === "Reviewer" ||
-          user?.role === "Admin") &&
+                {canReview &&
           idea.status ===
             "Pending Review" && (
 
@@ -324,6 +357,24 @@ toast.success(
               </button>
 
             </div>
+
+            <hr className="my-8" />
+          </>
+        )}
+
+        {nextStep && (
+          <>
+            <h2 className="text-xl font-semibold mb-4">
+              Progress
+            </h2>
+
+            <button
+              onClick={() => handleAdvance(nextStep[0])}
+              disabled={isMoving}
+              className="bg-blue-600 text-white px-5 py-2 rounded-lg hover:bg-blue-700 disabled:opacity-60"
+            >
+              {nextStep[1]}
+            </button>
 
             <hr className="my-8" />
           </>

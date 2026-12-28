@@ -1,7 +1,11 @@
 const bcrypt = require("bcryptjs");
 
 const User = require("../models/User");
-const { ensureDemoData } = require("../services/demoService");
+const {
+  ensureDemoData,
+  getDemoStats,
+  recordDemoLogin,
+} = require("../services/demoService");
 const extractNameFromEmail = require("../utils/extractNameFromEmail");
 const generateToken = require("../utils/generateToken");
 const httpError = require("../utils/httpError");
@@ -105,7 +109,13 @@ const demoLogin = async (req, res) => {
     throw httpError(503, "The demo is starting up. Try again in a few seconds.");
   }
 
+  await recordDemoLogin(req.ip, req.get("user-agent"));
+
   sendSession(res, 200, "Demo ready", user);
+};
+
+const demoStats = async (req, res) => {
+  res.status(200).json({ success: true, ...(await getDemoStats()) });
 };
 
 const getMe = async (req, res) => {
@@ -116,5 +126,6 @@ module.exports = {
   register,
   login,
   demoLogin,
+  demoStats,
   getMe,
 };

@@ -11,8 +11,8 @@ A place for employees to submit improvement ideas, get them reviewed, and follow
 | Role | Can do |
 |---|---|
 | Employee | Submit ideas, comment, volunteer for approved ideas, see their own statistics |
-| Reviewer | Everything an employee can, plus approve or reject ideas with a required comment |
-| Admin | Review ideas, manage users, categories and departments, see analytics for the whole platform |
+| Reviewer | Everything an employee can, plus approve or reject ideas with a required comment, and move approved ideas to In Progress and Implemented |
+| Admin | Review and progress ideas, manage users, categories and departments, see analytics for the whole platform |
 
 | Reviewer dashboard | Admin dashboard |
 |---|---|
@@ -40,6 +40,7 @@ Some decisions worth knowing about:
 
 - **One decision per idea.** An approval only applies if the idea is still pending, so two reviewers can't both decide it.
 - **A separate demo.** Demo visitors only see demo records, can't delete or manage anything, and the sample data is reset at most once an hour.
+- **Anonymous demo counts.** `GET /api/auth/demo/stats` returns roughly how many people have tried the demo. It stores a keyed hash of IP and browser, never the address itself.
 - **Rate limits in MongoDB.** Serverless instances don't share memory, so login attempts are counted in the database.
 - **Same-origin API.** The frontend and API share a domain, so no cross-origin access is allowed.
 

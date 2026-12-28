@@ -12,6 +12,7 @@ const {
   getPendingIdeas,
   approveIdea,
   rejectIdea,
+  advanceIdea,
   getReviewedIdeas,
   deleteIdea,
 } = require("../controllers/ideaController");
@@ -117,6 +118,13 @@ router.patch(
   protect,
   authorize("Reviewer", "Admin"),
   rejectIdea
+);
+
+router.patch(
+  "/:id/status",
+  protect,
+  authorize("Reviewer", "Admin"),
+  advanceIdea
 );
 
 /* =========================

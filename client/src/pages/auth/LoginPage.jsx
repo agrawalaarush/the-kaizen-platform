@@ -13,7 +13,7 @@ import AuthLayout from "../../components/AuthLayout";
 
 const DEMO_ROLES = [
   ["Employee", "Submit ideas and volunteer", PenLine],
-  ["Reviewer", "Approve or reject ideas", ClipboardCheck],
+  ["Reviewer", "Approve ideas and track progress", ClipboardCheck],
   ["Admin", "See analytics and users", Settings],
 ];
 

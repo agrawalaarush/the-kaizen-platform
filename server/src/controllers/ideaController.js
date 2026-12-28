@@ -68,6 +68,20 @@ const reviewIdea = (status) => async (req, res) => {
   });
 };
 
+const advanceIdea = async (req, res) => {
+  const idea = await ideaService.advanceIdea(
+    req.params.id,
+    req.body.status,
+    req.user
+  );
+
+  res.status(200).json({
+    success: true,
+    message: `Idea marked as ${idea.status}`,
+    idea,
+  });
+};
+
 const deleteIdea = async (req, res) => {
   await ideaService.deleteIdea(req.params.id, req.user);
 
@@ -85,6 +99,7 @@ module.exports = {
   getPendingIdeas,
   approveIdea: reviewIdea("Approved"),
   rejectIdea: reviewIdea("Rejected"),
+  advanceIdea,
   getReviewedIdeas,
   deleteIdea,
 };

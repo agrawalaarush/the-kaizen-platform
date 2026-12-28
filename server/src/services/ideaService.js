@@ -116,6 +116,35 @@ const updateIdeaStatus = async (
   return idea;
 };
 
+// The status an idea must have before it can move to each next one.
+const PREVIOUS_STATUS = {
+  "In Progress": "Approved",
+  Implemented: "In Progress",
+};
+
+const advanceIdea = async (ideaId, status, user) => {
+  if (!Object.hasOwn(PREVIOUS_STATUS, status)) {
+    throw httpError(400, "Status must be In Progress or Implemented");
+  }
+
+  const previous = PREVIOUS_STATUS[status];
+  const idea = await Idea.findOneAndUpdate(
+    { _id: ideaId, status: previous, ...workspace(user) },
+    { status },
+    { returnDocument: "after", runValidators: true }
+  );
+
+  if (!idea) {
+    const exists = await Idea.exists({ _id: ideaId, ...workspace(user) });
+
+    throw exists
+      ? httpError(409, `Only ideas marked ${previous} can move to ${status}`)
+      : httpError(404, "Idea not found");
+  }
+
+  return idea;
+};
+
 const deleteIdea = async (ideaId, user) => {
   const idea = await Idea.findOne({ _id: ideaId, ...workspace(user) });
 
@@ -156,6 +185,7 @@ module.exports = {
   getIdeaById,
   getPendingIdeas,
   updateIdeaStatus,
+  advanceIdea,
   getReviewedIdeas,
   deleteIdea,
 };

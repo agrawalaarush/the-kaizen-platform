@@ -1,8 +1,10 @@
+const crypto = require("node:crypto");
 const mongoose = require("mongoose");
 
 const Category = require("../models/category");
 const Comment = require("../models/Comment");
 const DemoState = require("../models/DemoState");
+const DemoVisitor = require("../models/DemoVisitor");
 const Department = require("../models/department");
 const Idea = require("../models/idea");
 const User = require("../models/User");
@@ -181,4 +183,34 @@ const ensureDemoData = async () => {
   }
 };
 
-module.exports = { ensureDemoData };
+// People are told apart by a keyed hash of IP and browser, so no address is
+// kept. shortcut: colleagues sharing both count as one, and a person who changes
+// network counts twice; use a visitor cookie if exact numbers ever matter.
+const recordDemoLogin = async (ip, userAgent = "") => {
+  const visitor = crypto
+    .createHmac("sha256", process.env.JWT_SECRET)
+    .update(`${ip}|${userAgent}`)
+    .digest("hex");
+
+  try {
+    await DemoVisitor.updateOne(
+      { _id: visitor },
+      { $inc: { logins: 1 } },
+      { upsert: true }
+    );
+  } catch (error) {
+    // Losing one count must not stop someone opening the demo.
+    console.error("Demo login not counted:", error.message);
+  }
+};
+
+const getDemoStats = async () => {
+  const [stats] = await DemoVisitor.aggregate([
+    { $group: { _id: null, people: { $sum: 1 }, logins: { $sum: "$logins" } } },
+    { $project: { _id: 0 } },
+  ]);
+
+  return stats ?? { people: 0, logins: 0 };
+};
+
+module.exports = { ensureDemoData, recordDemoLogin, getDemoStats };

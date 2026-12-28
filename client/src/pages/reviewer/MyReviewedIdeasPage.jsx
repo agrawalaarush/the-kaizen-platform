@@ -15,7 +15,12 @@ export default function MyReviewedIdeasPage() {
   const [searchParams] = useSearchParams();
   const status = searchParams.get("status");
   const visibleIdeas = status
-    ? ideas.filter((idea) => idea.status === status)
+    ? ideas.filter((idea) =>
+        // Approved ideas keep counting once work starts on them.
+        status === "Approved"
+          ? idea.status !== "Rejected"
+          : idea.status === status
+      )
     : ideas;
 
   const navigate = useNavigate();

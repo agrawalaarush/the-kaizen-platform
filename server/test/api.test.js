@@ -89,6 +89,50 @@ test("an idea can be reviewed only once, and only by a reviewer", async () => {
   assert.equal((await review("reject", reviewer, "no")).status, 409);
 });
 
+test("an approved idea moves to In Progress, then Implemented", async () => {
+  const employee = await demo("Employee");
+  const reviewer = await demo("Reviewer");
+  const { idea } = await call("POST", "/ideas", {
+    token: employee,
+    body: { title: "P", description: "D", category: "Quality", department: "HR" },
+  });
+  const move = (status, token = reviewer) =>
+    call("PATCH", `/ideas/${idea._id}/status`, { token, body: { status } });
+  const approvedCount = async () =>
+    (await call("GET", "/dashboard/reviewer", { token: reviewer })).dashboard.stats.approved;
+
+  assert.equal((await move("In Progress")).status, 409);
+  await call("PATCH", `/ideas/${idea._id}/approve`, {
+    token: reviewer,
+    body: { reviewComment: "ok" },
+  });
+  const approved = await approvedCount();
+
+  assert.equal((await move("In Progress", employee)).status, 403);
+  assert.equal((await move("Implemented")).status, 409);
+  assert.equal((await move("Rejected")).status, 400);
+  assert.equal((await move("constructor")).status, 400);
+  assert.equal((await move("In Progress")).idea.status, "In Progress");
+  assert.equal((await move("Implemented")).idea.status, "Implemented");
+  assert.equal((await move("Implemented")).status, 409);
+  assert.equal(await approvedCount(), approved);
+});
+
+test("demo logins are counted per person", async () => {
+  const stats = () => call("GET", "/auth/demo/stats");
+  const login = (ip) => call("POST", "/auth/demo", { ip, body: { role: "Employee" } });
+  const before = await stats();
+
+  await login("10.5.0.1");
+  await login("10.5.0.1");
+  await login("10.5.0.2");
+
+  const after = await stats();
+  assert.equal(after.people - before.people, 2);
+  assert.equal(after.logins - before.logins, 3);
+  assert.equal(await mongoose.connection.collection("demovisitors").countDocuments({ _id: /10\.5/ }), 0);
+});
+
 test("demo accounts cannot delete or manage", async () => {
   const admin = await demo("Admin");
   const { users } = await call("GET", "/users", { token: admin });
@@ -136,6 +180,7 @@ test("demo and real data stay apart", async () => {
     ["GET", "/volunteers"],
     ["POST", "/comments", { text: "hi" }],
     ["PATCH", "/approve", { reviewComment: "ok" }],
+    ["PATCH", "/status", { status: "In Progress" }],
   ]) {
     assert.equal((await call(method, path + suffix, { token: admin, body })).status, 404, suffix);
   }

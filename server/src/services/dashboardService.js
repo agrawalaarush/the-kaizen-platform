@@ -183,9 +183,6 @@ const getReviewerDashboard = async (user) => {
 
     Idea.find({
       reviewedBy: userId,
-      status: {
-        $in: ["Approved", "Rejected"],
-      },
     })
       .select(
         "title category department status createdAt reviewedAt reviewComment submittedBy"
@@ -196,9 +193,10 @@ const getReviewerDashboard = async (user) => {
       )
       .sort({ reviewedAt: -1 }),
 
+    // In-progress and implemented ideas were approved first.
     Idea.countDocuments({
       reviewedBy: userId,
-      status: "Approved",
+      status: { $ne: "Rejected" },
     }),
 
     Idea.countDocuments({
@@ -279,12 +277,10 @@ const getReviewerDashboard = async (user) => {
       };
     }
 
-    if (idea.status === "Approved") {
-      activityMap[date].approved++;
-    }
-
     if (idea.status === "Rejected") {
       activityMap[date].rejected++;
+    } else {
+      activityMap[date].approved++;
     }
   });
 

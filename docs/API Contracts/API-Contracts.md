@@ -561,6 +561,26 @@ PATCH /api/admin/ideas/:id/reject
 
 ---
 
+## 6.4 Update Idea Progress
+
+Reviewers and admins only. Ideas move from Approved to In Progress, then to Implemented.
+
+### Endpoint
+
+```http
+PATCH /api/ideas/:id/status
+```
+
+### Request Body
+
+```json
+{
+  "status": "In Progress"
+}
+```
+
+---
+
 # 7. Dashboard APIs
 
 ## 7.1 Employee Dashboard

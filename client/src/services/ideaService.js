@@ -110,6 +110,24 @@ export const rejectIdea = async (
 };
   
 
+export const updateIdeaStatus = async (
+  ideaId,
+  status,
+  token
+) => {
+  const response = await api.patch(
+    `/ideas/${ideaId}/status`,
+    { status },
+    {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    }
+  );
+
+  return response.data;
+};
+
 export const getAllIdeas = async (token) => {
   const response = await api.get(
     "/ideas",
