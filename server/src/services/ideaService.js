@@ -1,6 +1,8 @@
 const Idea = require("../models/idea");
 const Volunteer = require("../models/Volunteer");
 const Comment = require("../models/Comment");
+const httpError = require("../utils/httpError");
+const workspace = require("../utils/workspace");
 
 const createIdea = async (ideaData) => {
   return await Idea.create(ideaData);
@@ -14,8 +16,9 @@ const getMyIdeas = async (userId) => {
   });
 };
 
-const getPublicIdeas = async () => {
+const getPublicIdeas = async (user) => {
   return await Idea.find({
+    ...workspace(user),
     status: {
       $in: [
         "Approved",
@@ -33,25 +36,26 @@ const getPublicIdeas = async () => {
     });
 };
 
-const getIdeaById = async (ideaId) => {
-  return await Idea.findById(ideaId)
+const getIdeaById = async (ideaId, user) => {
+  return await Idea.findOne({ _id: ideaId, ...workspace(user) })
     .populate(
       "submittedBy",
-      "_id name email department"
+      "_id name department"
     )
     .populate(
       "reviewedBy",
-      "name email"
+      "name"
     );
 };
 
-const getPendingIdeas = async () => {
+const getPendingIdeas = async (user) => {
   return await Idea.find({
+    ...workspace(user),
     status: "Pending Review",
   })
     .populate(
       "submittedBy",
-      "_id name email department"
+      "_id name department"
     )
     .sort({
       createdAt: -1,
@@ -74,44 +78,49 @@ const getReviewedIdeas = async (reviewerId) => {
 const updateIdeaStatus = async (
   ideaId,
   status,
-  reviewerId,
+  reviewer,
   reviewComment
 ) => {
-  if (!reviewComment?.trim()) {
-    throw new Error(
-      "Review comment is required"
-    );
+  if (typeof reviewComment !== "string" || !reviewComment.trim()) {
+    throw httpError(400, "Review comment is required");
   }
 
-  const idea = await Idea.findById(ideaId);
-
-  if (!idea) {
-    throw new Error("Idea not found");
-  }
-
-  idea.status = status;
-  idea.reviewedBy = reviewerId;
-  idea.reviewedAt = new Date();
-  idea.reviewComment = reviewComment.trim();
-
-  await idea.save();
-
-  return await Idea.findById(ideaId)
+  // Matching on the current status stops two reviewers deciding the same idea.
+  const idea = await Idea.findOneAndUpdate(
+    { _id: ideaId, status: "Pending Review", ...workspace(reviewer) },
+    {
+      status,
+      reviewedBy: reviewer._id,
+      reviewedAt: new Date(),
+      reviewComment: reviewComment.trim(),
+    },
+    { returnDocument: "after", runValidators: true }
+  )
     .populate(
       "submittedBy",
       "name department"
     )
     .populate(
       "reviewedBy",
-      "name email"
+      "name"
     );
+
+  if (!idea) {
+    const exists = await Idea.exists({ _id: ideaId, ...workspace(reviewer) });
+
+    throw exists
+      ? httpError(409, "This idea has already been reviewed")
+      : httpError(404, "Idea not found");
+  }
+
+  return idea;
 };
 
 const deleteIdea = async (ideaId, user) => {
-  const idea = await Idea.findById(ideaId);
+  const idea = await Idea.findOne({ _id: ideaId, ...workspace(user) });
 
   if (!idea) {
-    throw new Error("Idea not found");
+    throw httpError(404, "Idea not found");
   }
 
   // Only Admin, Reviewer, or the owner can delete
@@ -120,7 +129,8 @@ const deleteIdea = async (ideaId, user) => {
     user.role !== "Reviewer" &&
     idea.submittedBy.toString() !== user._id.toString()
   ) {
-    throw new Error(
+    throw httpError(
+      403,
       "You are not authorized to delete this idea"
     );
   }

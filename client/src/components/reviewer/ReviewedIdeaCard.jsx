@@ -17,7 +17,7 @@ export default function ReviewedIdeaCard({
   });
 
   const approved =
-    idea.status === "Approved";
+    idea.status !== "Rejected";
 
   const handleClick = () => {
     if (onOpen) {

@@ -1,7 +1,8 @@
 const User = require("../models/User");
+const workspace = require("../utils/workspace");
 
-const getAllUsers = async () => {
-  return await User.find({})
+const getAllUsers = async (user) => {
+  return await User.find(workspace(user))
     .select("-passwordHash")
     .sort({
       createdAt: -1

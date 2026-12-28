@@ -5,11 +5,22 @@ import {
   rejectIdea,
 } from "../../services/ideaService";
 import ReviewModal from "../../components/ReviewModal";
-import { useNavigate } from "react-router-dom";
+import LoadError from "../../components/LoadError";
+import Loading from "../../components/Loading";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import toast from "react-hot-toast";
 
 function PendingIdeasPage() {
   const [ideas, setIdeas] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+
+  const [searchParams] = useSearchParams();
+  const category = searchParams.get("category");
+  const visibleIdeas = category
+    ? ideas.filter((idea) => idea.category === category)
+    : ideas;
+
   const navigate = useNavigate();
 
   const [selectedIdeaId, setSelectedIdeaId] =
@@ -33,6 +44,9 @@ function PendingIdeasPage() {
         setIdeas(response.ideas);
       } catch (error) {
         console.error(error);
+        setFailed(true);
+      } finally {
+        setLoading(false);
       }
     };
 
@@ -97,26 +111,29 @@ function PendingIdeasPage() {
     }
   };
 
+  if (loading) return <Loading />;
+  if (failed) return <LoadError />;
+
   return (
 <div>
       <h1 className="text-2xl font-semibold mb-6">
-        Pending Ideas
+        {category ? `Pending Ideas: ${category}` : "Pending Ideas"}
       </h1>
 
       <div className="bg-white border border-gray-200 rounded-xl p-6">
 
-        {ideas.length === 0 ? (
+        {visibleIdeas.length === 0 ? (
           <p className="text-gray-500">
             No pending ideas.
           </p>
         ) : (
-          ideas.map((idea) => (
+          visibleIdeas.map((idea) => (
             <div
   key={idea._id}
   onClick={() =>
     navigate(`/ideas/${idea._id}`)
   }
-  className="border-b border-gray-100 py-4 flex justify-between items-center cursor-pointer hover:bg-gray-50 transition"
+  className="border-b border-gray-100 py-4 flex justify-between items-center gap-4 cursor-pointer hover:bg-gray-50 transition"
 >
               <div>
 
@@ -125,7 +142,7 @@ function PendingIdeasPage() {
                 </h3>
 
                 <p className="text-sm text-blue-600 mt-1">
-                  👤 By{" "}
+                  By{" "}
                   {
                     idea.submittedBy
                       ?.name
@@ -145,7 +162,7 @@ function PendingIdeasPage() {
     e.stopPropagation();
     navigate(`/ideas/${idea._id}`);
   }}
-  className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700"
+  className="whitespace-nowrap bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700"
 >
   View Idea
 </button>

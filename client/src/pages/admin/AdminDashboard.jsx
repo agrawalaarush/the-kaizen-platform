@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { getAnalytics } from "../../services/adminService";
+import LoadError from "../../components/LoadError";
+import Loading from "../../components/Loading";
 import {
   ResponsiveContainer,
   PieChart,
@@ -11,14 +13,8 @@ import {
 function AdminDashboard() {
   const navigate = useNavigate();
 
-  const [stats, setStats] = useState({
-    totalIdeas: 0,
-    approvedIdeas: 0,
-    rejectedIdeas: 0,
-    pendingIdeas: 0,
-    approvalRate: 0,
-    ideasByDepartment: [],
-  });
+  const [stats, setStats] = useState(null);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     const fetchAnalytics = async () => {
@@ -28,11 +24,15 @@ function AdminDashboard() {
         setStats(data.stats);
       } catch (error) {
         console.error(error);
+        setFailed(true);
       }
     };
 
     fetchAnalytics();
   }, []);
+
+  if (failed) return <LoadError />;
+  if (!stats) return <Loading />;
 
   const departmentData = [
     ...(stats.ideasByDepartment || []),
@@ -43,6 +43,16 @@ function AdminDashboard() {
       name: "Approved",
       value: stats.approvedIdeas,
       color: "#22C55E",
+    },
+    {
+      name: "In Progress",
+      value: stats.inProgressIdeas,
+      color: "#8B5CF6",
+    },
+    {
+      name: "Implemented",
+      value: stats.implementedIdeas,
+      color: "#2563EB",
     },
     {
       name: "Pending",
@@ -64,11 +74,11 @@ function AdminDashboard() {
   ];
 
   return (
-    <div className="p-6 max-w-7xl mx-auto">
+    <div className="max-w-7xl mx-auto">
 
       {/* Header */}
       <div className="mb-6">
-        <h1 className="text-4xl font-bold text-gray-900">
+        <h1 className="text-3xl md:text-4xl font-bold text-gray-900">
           Admin Dashboard
         </h1>
 
@@ -78,7 +88,7 @@ function AdminDashboard() {
       </div>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
 
         <div
           onClick={() => navigate("/all-ideas")}
@@ -106,7 +116,7 @@ function AdminDashboard() {
           </h2>
 
           <p className="text-green-600 text-sm mt-2">
-            ▲ {stats.approvalRate}% approval rate
+            {stats.approvalRate}% approval rate
           </p>
         </div>
 
@@ -258,7 +268,6 @@ function AdminDashboard() {
           </p>
 
           <div className="flex items-center justify-between mt-6">
-
             {/* Donut */}
             <div className="relative w-[130px] h-[130px]">
 

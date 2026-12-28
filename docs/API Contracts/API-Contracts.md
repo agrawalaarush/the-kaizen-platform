@@ -33,13 +33,13 @@ POST /api/auth/register
 
 ### Description
 
-Registers a new user using a valid OSB email address and sends a password setup email.
+Registers a new user using a valid company email address and sends a password setup email.
 
 ### Request Body
 
 ```json
 {
-  "email": "employee@osb.co.uk"
+  "email": "employee@example.com"
 }
 ```
 
@@ -57,7 +57,7 @@ Registers a new user using a valid OSB email address and sends a password setup 
 ```json
 {
   "success": false,
-  "message": "Only OSB email addresses are allowed."
+  "message": "Only @example.com email addresses are allowed"
 }
 ```
 
@@ -107,7 +107,7 @@ POST /api/auth/login
 
 ```json
 {
-  "email": "employee@osb.co.uk",
+  "email": "employee@example.com",
   "password": "Password@123"
 }
 ```
@@ -121,7 +121,7 @@ POST /api/auth/login
   "user": {
     "id": "USER001",
     "name": "Aarush Agrawal",
-    "email": "employee@osb.co.uk",
+    "email": "employee@example.com",
     "role": "Employee"
   }
 }
@@ -143,7 +143,7 @@ GET /api/auth/me
 {
   "id": "USER001",
   "name": "Aarush Agrawal",
-  "email": "employee@osb.co.uk",
+  "email": "employee@example.com",
   "role": "Employee"
 }
 ```
@@ -421,7 +421,7 @@ Returns all registered users.
   {
     "userId": "USER001",
     "name": "Aarush Agrawal",
-    "email": "employee@osb.co.uk",
+    "email": "employee@example.com",
     "role": "Employee",
     "isActive": true
   }
@@ -664,4 +664,4 @@ Pending Review
 - bcrypt Password Hashing
 - Protected Routes
 - Role-Based Access Control (RBAC)
-- OSB Email Restriction (`@osb.co.uk`)
+- Optional email domain restriction (`@example.com`)

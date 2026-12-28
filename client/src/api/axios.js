@@ -1,7 +1,8 @@
 import axios from "axios";
 
+// Same origin in production; Vite proxies /api to the server in development.
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL,
+  baseURL: "/api",
 });
 
 export default api;

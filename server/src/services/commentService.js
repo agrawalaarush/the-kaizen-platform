@@ -1,20 +1,22 @@
 const Comment = require("../models/Comment");
 const Idea = require("../models/idea");
+const httpError = require("../utils/httpError");
+const workspace = require("../utils/workspace");
 
 const addComment = async (
   ideaId,
-  userId,
+  user,
   text
 ) => {
-  const idea = await Idea.findById(ideaId);
+  const idea = await Idea.exists({ _id: ideaId, ...workspace(user) });
 
   if (!idea) {
-    throw new Error("Idea not found");
+    throw httpError(404, "Idea not found");
   }
 
   const comment = await Comment.create({
     idea: ideaId,
-    user: userId,
+    user: user._id,
     text,
   });
 
@@ -22,12 +24,13 @@ const addComment = async (
 };
 
 const getCommentsByIdea = async (
-  ideaId
+  ideaId,
+  user
 ) => {
-  const idea = await Idea.findById(ideaId);
+  const idea = await Idea.exists({ _id: ideaId, ...workspace(user) });
 
   if (!idea) {
-    throw new Error("Idea not found");
+    throw httpError(404, "Idea not found");
   }
 
   return Comment.find({

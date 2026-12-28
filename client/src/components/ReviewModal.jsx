@@ -29,9 +29,11 @@ function ReviewModal({
   };
 
   return (
-    <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
-
-      <div className="bg-white rounded-2xl w-[500px] p-6 shadow-xl">
+    <div className="fixed inset-0 bg-black/40 flex items-center justify-center p-4 z-50">
+      <div
+        role="dialog"
+        aria-modal="true"
+        className="bg-white rounded-2xl w-full max-w-[500px] p-6 shadow-xl">
 
         <h2 className="text-xl font-semibold mb-4">
           {action === "approve"

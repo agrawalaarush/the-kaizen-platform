@@ -1,137 +1,134 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
+import { ClipboardCheck, PenLine, Settings } from "lucide-react";
 
-import { loginUser } from "../../services/authService";
+import {
+  loginDemo,
+  loginUser,
+} from "../../services/authService";
 import { useAuth } from "../../context/AuthContext";
+import AuthField from "../../components/AuthField";
+import AuthLayout from "../../components/AuthLayout";
 
-function LoginPage({
-  onSwitchToRegister,
-}) {
-  const [email, setEmail] =
-    useState("");
+const DEMO_ROLES = [
+  ["Employee", "Submit ideas and volunteer", PenLine],
+  ["Reviewer", "Approve or reject ideas", ClipboardCheck],
+  ["Admin", "See analytics and users", Settings],
+];
 
-  const [password, setPassword] =
-    useState("");
+function LoginPage({ onSwitchToRegister }) {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [pending, setPending] = useState("");
 
   const navigate = useNavigate();
+  const { setUser, setInactiveInfo } = useAuth();
 
-  const {
-    setUser,
-    setInactiveInfo,
-  } = useAuth();
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const signIn = async (name, request) => {
+    setPending(name);
 
     try {
-      const data = await loginUser(
-        email,
-        password
-      );
+      const data = await request();
 
-      localStorage.setItem(
-        "token",
-        data.token
-      );
-
+      localStorage.setItem("token", data.token);
       setUser(data.user);
-
-      toast.success(
-        "Login successful!"
-      );
-
-      navigate("/", {
-        replace: true,
-      });
-
+      navigate("/", { replace: true });
     } catch (error) {
-      console.log(
-        "FULL ERROR:",
-        error
-      );
+      const response = error.response?.data;
 
-      console.log(
-        "BACKEND RESPONSE:",
-        error.response?.data
-      );
-
-      if (error.response?.data?.inactive) {
-
-        setInactiveInfo({
-          message:
-            error.response.data.message,
-          adminEmail:
-            error.response.data.adminEmail,
-        });
-
-        navigate("/inactive", {
-          replace: true,
-        });
-
+      if (response?.inactive) {
+        setInactiveInfo(response);
         return;
       }
 
       toast.error(
-        error.response?.data?.message ||
-          "Login failed"
+        response?.message ||
+          "Couldn't reach the server. Try again shortly."
       );
+    } finally {
+      setPending("");
     }
   };
 
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    signIn("form", () => loginUser(email, password));
+  };
+
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#F0F4F8]">
+    <AuthLayout>
+      <h2 className="text-2xl font-bold">Try the demo</h2>
+
+      <p className="mt-1 text-gray-600">
+        Pick a role. No sign-up needed, and sample data resets regularly.
+      </p>
+
+      <div className="mt-5 border border-gray-300 rounded-xl divide-y divide-gray-200 overflow-hidden">
+        {DEMO_ROLES.map(([role, description, Icon]) => (
+          <button
+            key={role}
+            type="button"
+            disabled={Boolean(pending)}
+            onClick={() => signIn(role, () => loginDemo(role))}
+            className="w-full flex items-center gap-4 px-4 py-3.5 text-left hover:bg-blue-50 focus-visible:-outline-offset-2 disabled:opacity-60 transition-colors"
+          >
+            <Icon size={20} className="shrink-0 text-[#1A56DB]" />
+
+            <span>
+              <span className="block font-bold">
+                {pending === role ? "Opening demo..." : role}
+              </span>
+              <span className="block text-sm text-gray-600">
+                {description}
+              </span>
+            </span>
+          </button>
+        ))}
+      </div>
 
       <form
         onSubmit={handleSubmit}
-        className="bg-white p-8 rounded-xl shadow-md w-[400px]"
+        className="mt-10 pt-8 border-t border-gray-200"
       >
+        <h2 className="text-lg font-bold mb-4">Sign in to your account</h2>
 
-        <h1 className="text-2xl font-bold mb-6">
-          OSB Kaizen
-        </h1>
-
-        <input
+        <AuthField
+          label="Email"
           type="email"
-          placeholder="Email"
+          autoComplete="email"
           value={email}
-          onChange={(e) =>
-            setEmail(e.target.value)
-          }
-          className="w-full border p-3 rounded-lg mb-4"
+          onChange={setEmail}
         />
 
-        <input
+        <AuthField
+          label="Password"
           type="password"
-          placeholder="Password"
+          autoComplete="current-password"
           value={password}
-          onChange={(e) =>
-            setPassword(e.target.value)
-          }
-          className="w-full border p-3 rounded-lg mb-4"
+          onChange={setPassword}
         />
 
         <button
           type="submit"
-          className="w-full bg-blue-600 text-white py-3 rounded-lg hover:bg-blue-700 transition"
+          disabled={Boolean(pending)}
+          className="w-full bg-[#1A56DB] text-white font-medium py-3 rounded-lg hover:bg-blue-700 disabled:opacity-60 transition-colors"
         >
-          Sign In
+          {pending === "form" ? "Signing in..." : "Sign in"}
         </button>
 
-        <p className="text-center mt-4 text-sm">
+        <p className="mt-4 text-sm text-gray-600">
           Don't have an account?{" "}
           <button
             type="button"
             onClick={onSwitchToRegister}
-            className="text-blue-600 hover:underline"
+            className="text-[#1A56DB] font-medium hover:underline"
           >
-            Register
+            Create one
           </button>
         </p>
-
       </form>
-
-    </div>
+    </AuthLayout>
   );
 }
 

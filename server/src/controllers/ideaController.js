@@ -1,277 +1,80 @@
 const ideaService = require("../services/ideaService");
+const httpError = require("../utils/httpError");
 
 const createIdea = async (req, res) => {
-  try {
-    const {
-      title,
-      description,
-      category,
-      department,
-    } = req.body;
+  const { title, description, category, department } = req.body;
 
-    if (
-      !title ||
-      !description ||
-      !category ||
-      !department
-    ) {
-      return res.status(400).json({
-        success: false,
-        message: "All fields are required",
-      });
-    }
-
-    const idea =
-      await ideaService.createIdea({
-        title,
-        description,
-        category,
-        department,
-        submittedBy: req.user._id,
-      });
-
-    res.status(201).json({
-      success: true,
-      message:
-        "Idea submitted successfully",
-      idea,
-    });
-  } catch (error) {
-    console.error(error);
-
-    res.status(500).json({
-      success: false,
-      message: error.message,
-    });
+  if (!title || !description || !category || !department) {
+    throw httpError(400, "All fields are required");
   }
+
+  const idea = await ideaService.createIdea({
+    title,
+    description,
+    category,
+    department,
+    submittedBy: req.user._id,
+    isDemo: req.user.isDemo,
+  });
+
+  res.status(201).json({
+    success: true,
+    message: "Idea submitted successfully",
+    idea,
+  });
 };
+
+const sendIdeas = (res, ideas) =>
+  res.status(200).json({ success: true, count: ideas.length, ideas });
 
 const getMyIdeas = async (req, res) => {
-  try {
-    const ideas =
-      await ideaService.getMyIdeas(
-        req.user._id
-      );
-
-    res.status(200).json({
-      success: true,
-      count: ideas.length,
-      ideas,
-    });
-  } catch (error) {
-    console.error(error);
-
-    res.status(500).json({
-      success: false,
-      message: error.message,
-    });
-  }
+  sendIdeas(res, await ideaService.getMyIdeas(req.user._id));
 };
 
-const getPublicIdeas = async (
-  req,
-  res
-) => {
-  try {
-    const ideas =
-      await ideaService.getPublicIdeas();
-
-    res.status(200).json({
-      success: true,
-      count: ideas.length,
-      ideas,
-    });
-  } catch (error) {
-    console.error(error);
-
-    res.status(500).json({
-      success: false,
-      message: error.message,
-    });
-  }
+const getPublicIdeas = async (req, res) => {
+  sendIdeas(res, await ideaService.getPublicIdeas(req.user));
 };
 
-const getIdeaById = async (
-  req,
-  res
-) => {
-  try {
-    const idea =
-      await ideaService.getIdeaById(
-        req.params.id
-      );
-
-    if (!idea) {
-      return res.status(404).json({
-        success: false,
-        message: "Idea not found",
-      });
-    }
-
-    res.status(200).json({
-      success: true,
-      idea,
-    });
-  } catch (error) {
-    console.error(error);
-
-    res.status(500).json({
-      success: false,
-      message: error.message,
-    });
-  }
+const getPendingIdeas = async (req, res) => {
+  sendIdeas(res, await ideaService.getPendingIdeas(req.user));
 };
 
-const getPendingIdeas = async (
-  req,
-  res
-) => {
-  try {
-    const ideas =
-      await ideaService.getPendingIdeas();
-
-    res.status(200).json({
-      success: true,
-      count: ideas.length,
-      ideas,
-    });
-  } catch (error) {
-    console.error(error);
-
-    res.status(500).json({
-      success: false,
-      message: error.message,
-    });
-  }
+const getReviewedIdeas = async (req, res) => {
+  sendIdeas(res, await ideaService.getReviewedIdeas(req.user._id));
 };
 
-const approveIdea = async (
-  req,
-  res
-) => {
-  try {
-    const { reviewComment } =
-      req.body;
+const getIdeaById = async (req, res) => {
+  const idea = await ideaService.getIdeaById(req.params.id, req.user);
 
-    const idea =
-      await ideaService.updateIdeaStatus(
-        req.params.id,
-        "Approved",
-        req.user._id,
-        reviewComment
-      );
-
-    res.status(200).json({
-      success: true,
-      message:
-        "Idea approved successfully",
-      idea,
-    });
-  } catch (error) {
-    console.error(error);
-
-    res.status(500).json({
-      success: false,
-      message: error.message,
-    });
+  if (!idea) {
+    throw httpError(404, "Idea not found");
   }
+
+  res.status(200).json({ success: true, idea });
 };
 
-const rejectIdea = async (
-  req,
-  res
-) => {
-  try {
-    const { reviewComment } =
-      req.body;
+const reviewIdea = (status) => async (req, res) => {
+  const idea = await ideaService.updateIdeaStatus(
+    req.params.id,
+    status,
+    req.user,
+    req.body.reviewComment
+  );
 
-    const idea =
-      await ideaService.updateIdeaStatus(
-        req.params.id,
-        "Rejected",
-        req.user._id,
-        reviewComment
-      );
-
-    res.status(200).json({
-      success: true,
-      message:
-        "Idea rejected successfully",
-      idea,
-    });
-  } catch (error) {
-    console.error(error);
-
-    res.status(500).json({
-      success: false,
-      message: error.message,
-    });
-  }
-};
-
-const getReviewedIdeas = async (
-  req,
-  res
-) => {
-  try {
-    const ideas =
-      await ideaService.getReviewedIdeas(
-        req.user._id
-      );
-
-    res.status(200).json({
-      success: true,
-      count: ideas.length,
-      ideas,
-    });
-  } catch (error) {
-    console.error(error);
-
-    res.status(500).json({
-      success: false,
-      message: error.message,
-    });
-  }
+  res.status(200).json({
+    success: true,
+    message: `Idea ${status.toLowerCase()} successfully`,
+    idea,
+  });
 };
 
 const deleteIdea = async (req, res) => {
-  try {
-    await ideaService.deleteIdea(
-      req.params.id,
-      req.user
-    );
+  await ideaService.deleteIdea(req.params.id, req.user);
 
-    res.status(200).json({
-      success: true,
-      message: "Idea deleted successfully",
-    });
-  } catch (error) {
-    console.error(error);
-
-    if (
-      error.message === "Idea not found"
-    ) {
-      return res.status(404).json({
-        success: false,
-        message: error.message,
-      });
-    }
-
-    if (
-      error.message ===
-      "You are not authorized to delete this idea"
-    ) {
-      return res.status(403).json({
-        success: false,
-        message: error.message,
-      });
-    }
-
-    res.status(500).json({
-      success: false,
-      message: error.message,
-    });
-  }
+  res.status(200).json({
+    success: true,
+    message: "Idea deleted successfully",
+  });
 };
 
 module.exports = {
@@ -280,8 +83,8 @@ module.exports = {
   getPublicIdeas,
   getIdeaById,
   getPendingIdeas,
-  approveIdea,
-  rejectIdea,
+  approveIdea: reviewIdea("Approved"),
+  rejectIdea: reviewIdea("Rejected"),
   getReviewedIdeas,
   deleteIdea,
 };

@@ -1,5 +1,4 @@
 const express = require("express");
-const cors = require("cors");
 
 const volunteerRoutes = require("./routes/volunteerRoutes");
 const authRoutes = require("./routes/authRoutes");
@@ -11,15 +10,33 @@ const categoryRoutes = require("./routes/categoryRoutes");
 const departmentRoutes = require("./routes/departmentRoutes");
 const adminRoutes = require("./routes/adminRoutes");
 
+const connectDB = require("./config/db");
+const httpError = require("./utils/httpError");
 const errorHandler = require("./middleware/errorMiddleware");
 
 const app = express();
 
+app.disable("x-powered-by");
+// Vercel puts the real client IP in X-Forwarded-For; rate limiting relies on it.
+app.set("trust proxy", 1);
+
 /* =========================
    Global Middleware
 ========================= */
-app.use(cors());
 app.use(express.json());
+
+app.use("/api", async (req, res, next) => {
+  req.body ??= {};
+
+  try {
+    await connectDB();
+  } catch (error) {
+    console.error("Database Connection Failed:", error.message);
+    throw httpError(503, "The database is unavailable. Try again shortly.");
+  }
+
+  next();
+});
 
 /* =========================
    Routes
@@ -50,6 +67,10 @@ app.get("/", (req, res) => {
     success: true,
     message: "Kaizen Platform API Running",
   });
+});
+
+app.use("/api", (req, res) => {
+  res.status(404).json({ success: false, message: "Not found" });
 });
 
 /* =========================

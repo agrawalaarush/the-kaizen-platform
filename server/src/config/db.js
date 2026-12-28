@@ -1,16 +1,17 @@
 const mongoose = require("mongoose");
 
-const connectDB = async () => {
-  try {
-    await mongoose.connect(process.env.MONGODB_URI);
+let connection;
 
-    console.log("MongoDB Connected");
-  } catch (error) {
-    console.error("Database Connection Failed");
-    console.error(error.message);
+// Reused across requests, so a warm serverless instance connects only once.
+const connectDB = () => {
+  connection ??= mongoose
+    .connect(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 8000 })
+    .catch((error) => {
+      connection = undefined;
+      throw error;
+    });
 
-    process.exit(1);
-  }
+  return connection;
 };
 
 module.exports = connectDB;

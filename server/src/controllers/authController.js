@@ -1,176 +1,120 @@
 const bcrypt = require("bcryptjs");
 
 const User = require("../models/User");
+const { ensureDemoData } = require("../services/demoService");
 const extractNameFromEmail = require("../utils/extractNameFromEmail");
 const generateToken = require("../utils/generateToken");
+const httpError = require("../utils/httpError");
+
+const readCredentials = ({ email, password }) => {
+  if (
+    typeof email !== "string" ||
+    typeof password !== "string" ||
+    !email.trim() ||
+    !password
+  ) {
+    throw httpError(400, "Email and password are required");
+  }
+
+  return { email: email.trim().toLowerCase(), password };
+};
+
+const sendSession = (res, status, message, user) =>
+  res.status(status).json({
+    success: true,
+    message,
+    token: generateToken(user._id),
+    user: {
+      _id: user._id,
+      employeeId: user.employeeId,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      isDemo: user.isDemo,
+    },
+  });
 
 const register = async (req, res) => {
-  try {
-    const { email, password } = req.body;
+  const { email, password } = readCredentials(req.body);
 
-    // Validate required fields
-    if (!email || !password) {
-      return res.status(400).json({
-        success: false,
-        message: "Email and password are required"
-      });
-    }
-
-    // Validate OSB email
-    if (!email.endsWith("@osb.co.uk")) {
-      return res.status(400).json({
-        success: false,
-        message: "Only OSB email addresses are allowed"
-      });
-    }
-
-    // Check if user already exists
-    const existingUser = await User.findOne({
-      email: email.toLowerCase()
-    });
-
-    if (existingUser) {
-      return res.status(400).json({
-        success: false,
-        message: "User already exists"
-      });
-    }
-
-    // Extract name from email
-    const name = extractNameFromEmail(email);
-
-    // Hash password
-    const passwordHash = await bcrypt.hash(password, 10);
-
-    // Generate employee ID
-    const employeeId = `EMP${Date.now()}`;
-
-    // Create user
-    const user = await User.create({
-      employeeId,
-      name,
-      email: email.toLowerCase(),
-      passwordHash,
-      role: "Employee",
-      isActive: true
-    });
-
-    // Generate JWT
-    const token = generateToken(user._id);
-
-    res.status(201).json({
-      success: true,
-      message: "User registered successfully",
-      token,
-      user: {
-        id: user._id,
-        employeeId: user.employeeId,
-        name: user.name,
-        email: user.email,
-        role: user.role
-      }
-    });
-
-  } catch (error) {
-    console.error(error);
-
-    res.status(500).json({
-      success: false,
-      message: error.message
-    });
+  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    throw httpError(400, "Enter a valid email address");
   }
+
+  // Set ALLOWED_EMAIL_DOMAIN to limit sign-up to one company.
+  const domain = process.env.ALLOWED_EMAIL_DOMAIN;
+
+  if (domain && !email.endsWith(`@${domain.toLowerCase()}`)) {
+    throw httpError(400, `Only @${domain} email addresses are allowed`);
+  }
+
+  if (password.length < 8) {
+    throw httpError(400, "Password must be at least 8 characters");
+  }
+
+  if (await User.exists({ email })) {
+    throw httpError(409, "User already exists");
+  }
+
+  const user = await User.create({
+    employeeId: `EMP${Date.now()}`,
+    name: extractNameFromEmail(email),
+    email,
+    passwordHash: await bcrypt.hash(password, 10),
+  });
+
+  sendSession(res, 201, "User registered successfully", user);
 };
 
 const login = async (req, res) => {
-  try {
-    const { email, password } = req.body;
+  const { email, password } = readCredentials(req.body);
+  const user = await User.findOne({ email });
 
-    // Validate fields
-    if (!email || !password) {
-      return res.status(400).json({
-        success: false,
-        message: "Email and password are required"
-      });
-    }
+  if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
+    throw httpError(401, "Invalid credentials");
+  }
 
-    // Find user
-    const user = await User.findOne({
-      email: email.toLowerCase()
-    });
-
-    if (!user) {
-      return res.status(401).json({
-        success: false,
-        message: "Invalid credentials"
-      });
-    }
-
-    // Compare password
-    const isPasswordMatch = await bcrypt.compare(
-      password,
-      user.passwordHash
-    );
-
-    if (!isPasswordMatch) {
-      return res.status(401).json({
-        success: false,
-        message: "Invalid credentials"
-      });
-    }
-
-    // Block inactive users
-if (!user.isActive) {
-  return res.status(403).json({
-    success: false,
-    inactive: true,
-    message:
-      "Your account has been marked as inactive. Please contact the administrator.",
-    adminEmail: process.env.ADMIN_EMAIL
-  });
-}
-
-    // Generate JWT
-    const token = generateToken(user._id);
-
-    res.status(200).json({
-      success: true,
-      message: "Login successful",
-      token,
-      user: {
-        id: user._id,
-        employeeId: user.employeeId,
-        name: user.name,
-        email: user.email,
-        role: user.role
-      }
-    });
-
-  } catch (error) {
-    console.error(error);
-
-    res.status(500).json({
+  if (!user.isActive) {
+    return res.status(403).json({
       success: false,
-      message: error.message
+      inactive: true,
+      message:
+        "Your account has been marked as inactive. Please contact the administrator.",
+      adminEmail: process.env.ADMIN_EMAIL,
     });
   }
+
+  sendSession(res, 200, "Login successful", user);
+};
+
+const demoLogin = async (req, res) => {
+  const { role } = req.body;
+
+  if (!["Employee", "Reviewer", "Admin"].includes(role)) {
+    throw httpError(400, "Invalid role");
+  }
+
+  await ensureDemoData();
+
+  const user = await User.findOne({
+    email: `${role.toLowerCase()}@demo.example`,
+    isDemo: true,
+  });
+
+  if (!user) {
+    throw httpError(503, "The demo is starting up. Try again in a few seconds.");
+  }
+
+  sendSession(res, 200, "Demo ready", user);
 };
 
 const getMe = async (req, res) => {
-  try {
-    res.status(200).json({
-      success: true,
-      user: req.user
-    });
-  } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: error.message
-    });
-  }
+  res.status(200).json({ success: true, user: req.user });
 };
 
 module.exports = {
   register,
   login,
-  getMe
+  demoLogin,
+  getMe,
 };

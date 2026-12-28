@@ -1,12 +1,23 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { PlusCircle } from "lucide-react";
 
 import { getMyIdeas } from "../../services/ideaService";
+import LoadError from "../../components/LoadError";
+import Loading from "../../components/Loading";
 import IdeaCard from "../../components/IdeaCard";
 
 function MyIdeasPage() {
   const [ideas, setIdeas] = useState([]);
+
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+
+  const [searchParams] = useSearchParams();
+  const status = searchParams.get("status");
+  const visibleIdeas = status
+    ? ideas.filter((idea) => idea.status === status)
+    : ideas;
 
   const navigate = useNavigate();
 
@@ -19,25 +30,26 @@ function MyIdeasPage() {
         const response =
           await getMyIdeas(token);
 
-        console.log(
-          "MY IDEAS RESPONSE:",
-          response
-        );
-
         setIdeas(response.ideas || []);
       } catch (error) {
         console.error(error);
+        setFailed(true);
+      } finally {
+        setLoading(false);
       }
     };
 
     fetchIdeas();
   }, []);
 
+  if (loading) return <Loading />;
+  if (failed) return <LoadError />;
+
   return (
     <div>
 
       <h1 className="text-3xl font-bold text-gray-900 mb-6">
-        My Ideas
+        {status ? `My ${status} Ideas` : "My Ideas"}
       </h1>
 
       {ideas.length === 0 ? (
@@ -79,9 +91,14 @@ function MyIdeasPage() {
 
       ) : (
 
-        <div className="bg-white border border-gray-200 rounded-xl p-6">
+        <div className="bg-white border border-gray-200 rounded-xl p-4 md:p-6">
+          {visibleIdeas.length === 0 && (
+            <p className="text-gray-500">
+              None of your ideas have this status yet.
+            </p>
+          )}
 
-          {ideas.map((idea) => (
+          {visibleIdeas.map((idea) => (
 
             <IdeaCard
               key={idea._id}

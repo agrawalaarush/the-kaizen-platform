@@ -3,11 +3,16 @@ import {
   getAllCategories,
   createCategory,
 } from "../../services/categoryService";
+import Loading from "../../components/Loading";
+import { useAuth } from "../../context/AuthContext";
 import toast from "react-hot-toast";
 
 const CategoryManagementPage = () => {
   const [categories, setCategories] =
     useState([]);
+
+  const [loading, setLoading] = useState(true);
+  const { user } = useAuth();
 
   const [name, setName] = useState("");
 
@@ -25,6 +30,9 @@ const CategoryManagementPage = () => {
       setCategories(data.categories);
     } catch (error) {
       console.error(error);
+      toast.error("Couldn't load categories");
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -63,7 +71,7 @@ const CategoryManagementPage = () => {
   };
 
   return (
-    <div className="p-6 max-w-7xl mx-auto">
+    <div className="max-w-7xl mx-auto">
       <div className="mb-6">
         <h1 className="text-3xl font-bold text-gray-900">
           Manage Categories
@@ -75,6 +83,7 @@ const CategoryManagementPage = () => {
         </p>
       </div>
 
+      {!user.isDemo && (
       <form
         onSubmit={handleSubmit}
         className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 mb-8"
@@ -152,9 +161,12 @@ const CategoryManagementPage = () => {
           + Add Category
         </button>
       </form>
+      )}
 
       <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-        {categories.length === 0 ? (
+        {loading ? (
+          <Loading />
+        ) : categories.length === 0 ? (
           <div className="p-8 text-center text-gray-500">
             No categories found
           </div>

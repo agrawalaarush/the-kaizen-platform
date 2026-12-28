@@ -1,49 +1,21 @@
 const dashboardService = require("../services/dashboardService");
 
-const getAdminDashboardStats = async (req, res, next) => {
-  try {
-    const stats =
-      await dashboardService.getAdminDashboardStats();
+const getAdminDashboardStats = async (req, res) => {
+  const stats = await dashboardService.getAdminDashboardStats(req.user);
 
-    res.status(200).json({
-      success: true,
-      stats,
-    });
-  } catch (error) {
-    next(error);
-  }
+  res.status(200).json({ success: true, stats });
 };
 
-const getEmployeeDashboard = async (req, res, next) => {
-  try {
-    const dashboard =
-      await dashboardService.getEmployeeDashboard(
-        req.user._id
-      );
+const getEmployeeDashboard = async (req, res) => {
+  const dashboard = await dashboardService.getEmployeeDashboard(req.user._id);
 
-    res.status(200).json({
-      success: true,
-      dashboard,
-    });
-  } catch (error) {
-    next(error);
-  }
+  res.status(200).json({ success: true, dashboard });
 };
 
-const getReviewerDashboard = async (req, res, next) => {
-  try {
-    const dashboard =
-      await dashboardService.getReviewerDashboard(
-        req.user._id
-      );
+const getReviewerDashboard = async (req, res) => {
+  const dashboard = await dashboardService.getReviewerDashboard(req.user);
 
-    res.status(200).json({
-      success: true,
-      dashboard,
-    });
-  } catch (error) {
-    next(error);
-  }
+  res.status(200).json({ success: true, dashboard });
 };
 
 module.exports = {

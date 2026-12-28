@@ -4,6 +4,8 @@ import { ArrowRight } from "lucide-react";
 
 import { getReviewerDashboard } from "../../services/dashboardService";
 
+import LoadError from "../../components/LoadError";
+import Loading from "../../components/Loading";
 import DashboardHeader from "../../components/dashboard/DashboardHeader";
 import StatCard from "../../components/StatCard";
 
@@ -15,8 +17,6 @@ import ReviewedIdeaCard from "../../components/reviewer/ReviewedIdeaCard";
 export default function ReviewerDashboard() {
   const [dashboard, setDashboard] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [reviewFilter, setReviewFilter] = useState("All");
-
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -45,23 +45,9 @@ export default function ReviewerDashboard() {
     navigate(`/ideas/${idea._id}`);
   };
 
-  if (loading) {
-    return (
-      <div className="flex justify-center items-center h-[70vh]">
-        <div className="text-lg font-medium text-gray-500">
-          Loading reviewer dashboard...
-        </div>
-      </div>
-    );
-  }
-
-  const filteredReviews =
-    reviewFilter === "All"
-      ? dashboard.recentReviews
-      : dashboard.recentReviews.filter(
-          (idea) =>
-            idea.status === reviewFilter
-        );
+  if (loading) return <Loading />;
+  if (!dashboard) return <LoadError />;
+  const recentReviews = dashboard.recentReviews;
 
   /*
     Sort pending ideas newest first and only
@@ -78,11 +64,10 @@ export default function ReviewerDashboard() {
     .slice(0, 2);
 
   const pendingCount =
-    dashboard.pendingIdeas.length;
+    dashboard.stats.pendingReviews;
 
   return (
-    <div className="p-6">
-
+    <div>
       <DashboardHeader
         title="Reviewer Dashboard"
       />
@@ -107,7 +92,7 @@ export default function ReviewerDashboard() {
           subtitle="Approved By You"
           onClick={() =>
             navigate(
-              "/my-reviewed-ideas?status=Approved"
+              "/reviewed-ideas?status=Approved"
             )
           }
         />
@@ -118,7 +103,7 @@ export default function ReviewerDashboard() {
           subtitle="Rejected By You"
           onClick={() =>
             navigate(
-              "/my-reviewed-ideas?status=Rejected"
+              "/reviewed-ideas?status=Rejected"
             )
           }
         />
@@ -150,11 +135,11 @@ export default function ReviewerDashboard() {
           onNavigate={(status) => {
             if (status === "All") {
               navigate(
-                "/my-reviewed-ideas"
+                "/reviewed-ideas"
               );
             } else {
               navigate(
-                `/my-reviewed-ideas?status=${status}`
+                `/reviewed-ideas?status=${status}`
               );
             }
           }}
@@ -173,7 +158,7 @@ export default function ReviewerDashboard() {
         <h2 className="text-xl font-semibold text-blue-900">
 
           {pendingCount > 0
-            ? `${pendingCount} Ideas Awaiting Your Review`
+            ? `${pendingCount} ${pendingCount === 1 ? "Idea" : "Ideas"} Awaiting Your Review`
             : "You're All Caught Up!"}
 
         </h2>
@@ -260,29 +245,26 @@ export default function ReviewerDashboard() {
 
           <h2 className="text-2xl font-bold text-gray-900">
 
-            {reviewFilter === "All"
-              ? "Recently Reviewed"
-              : `${reviewFilter} Reviews`}
+            Recently Reviewed
 
           </h2>
 
           <span className="text-sm text-gray-500">
-            {filteredReviews.length} Reviews
+            {recentReviews.length} Reviews
           </span>
 
         </div>
 
-        {filteredReviews.length === 0 ? (
+        {recentReviews.length === 0 ? (
 
           <div className="bg-white rounded-xl border border-gray-200 p-8 text-center shadow-sm">
 
             <h3 className="text-lg font-semibold text-gray-800">
-              No Reviews Found
+              No Reviews Yet
             </h3>
 
             <p className="text-gray-500 mt-2">
-              No reviews match the selected
-              filter.
+              Ideas you review will appear here.
             </p>
 
           </div>
@@ -291,7 +273,7 @@ export default function ReviewerDashboard() {
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
-            {filteredReviews.map(
+            {recentReviews.map(
               (idea) => (
 
                 <ReviewedIdeaCard

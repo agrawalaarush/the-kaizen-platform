@@ -12,6 +12,9 @@ function SubmitIdeaPage() {
     department: "",
   });
 
+  const [submitting, setSubmitting] =
+    useState(false);
+
   const [categories, setCategories] =
     useState([]);
 
@@ -44,26 +47,9 @@ function SubmitIdeaPage() {
         setDepartments(
           departmentData.departments
         );
-
-        console.log(
-  "Categories:",
-  categoryData
-);
-
-console.log(
-  "Departments:",
-  departmentData
-);
-        {categories.map((category) => (
-  <option
-    key={category._id}
-    value={category.name}
-  >
-    {category.name}
-  </option>
-))}
       } catch (error) {
         console.error(error);
+        toast.error("Couldn't load categories. Refresh to try again.");
       }
     };
 
@@ -72,17 +58,16 @@ console.log(
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setSubmitting(true);
 
     try {
       const token =
         localStorage.getItem("token");
 
-      const response = await createIdea(
+      await createIdea(
         formData,
         token
       );
-
-      console.log(response);
 
 toast.success("Idea submitted successfully");
       setFormData({
@@ -97,7 +82,10 @@ toast.success("Idea submitted successfully");
 toast.error(
   error.response?.data?.message ||
   "Failed to submit idea"
-);    }
+);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -112,13 +100,19 @@ toast.error(
       >
         {/* Title */}
         <div>
-          <label className="block mb-2 text-sm font-medium">
+          <label
+            htmlFor="title"
+            className="block mb-2 text-sm font-medium"
+          >
             Title
           </label>
 
           <input
             type="text"
+            id="title"
             name="title"
+            required
+            maxLength={150}
             value={formData.title}
             onChange={handleChange}
             className="w-full border border-gray-300 rounded-lg p-3"
@@ -127,13 +121,19 @@ toast.error(
 
         {/* Description */}
         <div>
-          <label className="block mb-2 text-sm font-medium">
+          <label
+            htmlFor="description"
+            className="block mb-2 text-sm font-medium"
+          >
             Description
           </label>
 
           <textarea
             rows="5"
+            id="description"
             name="description"
+            required
+            maxLength={5000}
             value={formData.description}
             onChange={handleChange}
             className="w-full border border-gray-300 rounded-lg p-3"
@@ -142,12 +142,17 @@ toast.error(
 
         {/* Category */}
         <div>
-          <label className="block mb-2 text-sm font-medium">
+          <label
+            htmlFor="category"
+            className="block mb-2 text-sm font-medium"
+          >
             Category
           </label>
 
           <select
+            id="category"
             name="category"
+            required
             value={formData.category}
             onChange={handleChange}
             className="w-full border border-gray-300 rounded-lg p-3"
@@ -169,12 +174,17 @@ toast.error(
 
         {/* Department */}
         <div>
-          <label className="block mb-2 text-sm font-medium">
+          <label
+            htmlFor="department"
+            className="block mb-2 text-sm font-medium"
+          >
             Department
           </label>
 
           <select
+            id="department"
             name="department"
+            required
             value={formData.department}
             onChange={handleChange}
             className="w-full border border-gray-300 rounded-lg p-3"
@@ -196,9 +206,10 @@ toast.error(
 
         <button
           type="submit"
-          className="bg-blue-600 text-white px-6 py-3 rounded-lg"
+          disabled={submitting}
+          className="bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white px-6 py-3 rounded-lg"
         >
-          Submit Idea
+          {submitting ? "Submitting..." : "Submit Idea"}
         </button>
       </form>
     </div>

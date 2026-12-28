@@ -2,125 +2,88 @@ import { useState } from "react";
 import toast from "react-hot-toast";
 
 import { registerUser } from "../../services/authService";
+import AuthField from "../../components/AuthField";
+import AuthLayout from "../../components/AuthLayout";
 
-function RegisterPage({
-  onSwitchToLogin,
-}) {
-  const [email, setEmail] =
-    useState("");
+function RegisterPage({ onSwitchToLogin }) {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
-  const [password, setPassword] =
-    useState("");
-
-  const [
-    confirmPassword,
-    setConfirmPassword,
-  ] = useState("");
-
-  const handleSubmit = async (
-    e
-  ) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (
-      password !==
-      confirmPassword
-    ) {
-      toast.error(
-        "Passwords do not match"
-      );
+    if (password !== confirmPassword) {
+      toast.error("Passwords do not match");
       return;
     }
 
+    setSubmitting(true);
+
     try {
-      await registerUser(
-        email,
-        password
-      );
-
-      toast.success(
-        "Registration successful. Please sign in."
-      );
-
+      await registerUser(email, password);
+      toast.success("Account created. Please sign in.");
       onSwitchToLogin();
     } catch (error) {
       toast.error(
-        error?.response?.data
-          ?.message ||
-          "Registration failed"
+        error.response?.data?.message ||
+          "Couldn't reach the server. Try again shortly."
       );
+      setSubmitting(false);
     }
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#F0F4F8]">
-      <form
-        onSubmit={handleSubmit}
-        className="bg-white p-8 rounded-xl shadow-md w-[400px]"
-      >
-        <h1 className="text-2xl font-bold mb-6">
-          OSB Kaizen
-        </h1>
+    <AuthLayout>
+      <form onSubmit={handleSubmit}>
+        <h2 className="text-2xl font-bold mb-5">Create an account</h2>
 
-        <input
+        <AuthField
+          label="Email"
           type="email"
-          placeholder="OSB Email"
+          autoComplete="email"
           value={email}
-          onChange={(e) =>
-            setEmail(
-              e.target.value
-            )
-          }
-          className="w-full border p-3 rounded-lg mb-4"
+          onChange={setEmail}
         />
 
-        <input
+        <AuthField
+          label="Password (at least 8 characters)"
           type="password"
-          placeholder="Password"
+          autoComplete="new-password"
+          minLength={8}
           value={password}
-          onChange={(e) =>
-            setPassword(
-              e.target.value
-            )
-          }
-          className="w-full border p-3 rounded-lg mb-4"
+          onChange={setPassword}
         />
 
-        <input
+        <AuthField
+          label="Confirm password"
           type="password"
-          placeholder="Confirm Password"
-          value={
-            confirmPassword
-          }
-          onChange={(e) =>
-            setConfirmPassword(
-              e.target.value
-            )
-          }
-          className="w-full border p-3 rounded-lg mb-4"
+          autoComplete="new-password"
+          value={confirmPassword}
+          onChange={setConfirmPassword}
         />
 
         <button
           type="submit"
-          className="w-full bg-blue-600 text-white py-3 rounded-lg"
+          disabled={submitting}
+          className="w-full bg-[#1A56DB] text-white font-medium py-3 rounded-lg hover:bg-blue-700 disabled:opacity-60 transition-colors"
         >
-          Register
+          {submitting ? "Creating account..." : "Create account"}
         </button>
 
-        <p className="text-center mt-4 text-sm">
+        <p className="mt-4 text-sm text-gray-600">
           Already have an account?{" "}
           <button
             type="button"
-            onClick={
-              onSwitchToLogin
-            }
-            className="text-blue-600"
+            onClick={onSwitchToLogin}
+            className="text-[#1A56DB] font-medium hover:underline"
           >
-            Sign In
+            Sign in
           </button>
         </p>
       </form>
-    </div>
+    </AuthLayout>
   );
 }
 

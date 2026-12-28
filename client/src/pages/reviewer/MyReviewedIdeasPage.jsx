@@ -1,11 +1,22 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 
 import { getReviewedIdeas } from "../../services/ideaService";
+import LoadError from "../../components/LoadError";
+import Loading from "../../components/Loading";
 import ReviewedIdeaCard from "../../components/reviewer/ReviewedIdeaCard";
 
 export default function MyReviewedIdeasPage() {
   const [ideas, setIdeas] = useState([]);
+
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+
+  const [searchParams] = useSearchParams();
+  const status = searchParams.get("status");
+  const visibleIdeas = status
+    ? ideas.filter((idea) => idea.status === status)
+    : ideas;
 
   const navigate = useNavigate();
 
@@ -24,6 +35,9 @@ export default function MyReviewedIdeasPage() {
       setIdeas(response.ideas || []);
     } catch (error) {
       console.error(error);
+      setFailed(true);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -31,13 +45,16 @@ export default function MyReviewedIdeasPage() {
     navigate(`/ideas/${idea._id}`);
   };
 
+  if (loading) return <Loading />;
+  if (failed) return <LoadError />;
+
   return (
-    <div className="p-6">
+    <div>
 
       <div className="mb-8">
 
         <h1 className="text-3xl font-bold text-gray-900">
-          My Reviewed Ideas
+          {status ? `Ideas You ${status}` : "My Reviewed Ideas"}
         </h1>
 
         <p className="text-gray-500 mt-2">
@@ -46,7 +63,7 @@ export default function MyReviewedIdeasPage() {
 
       </div>
 
-      {ideas.length === 0 ? (
+      {visibleIdeas.length === 0 ? (
 
         <div className="bg-white border border-gray-200 rounded-xl p-10 text-center shadow-sm">
 
@@ -64,7 +81,7 @@ export default function MyReviewedIdeasPage() {
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
-          {ideas.map((idea) => (
+          {visibleIdeas.map((idea) => (
 
             <ReviewedIdeaCard
               key={idea._id}

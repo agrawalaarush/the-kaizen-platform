@@ -20,6 +20,11 @@ export function AuthProvider({
   const [inactiveInfo, setInactiveInfo] =
     useState(null);
 
+  const [loading, setLoading] =
+    useState(() =>
+      Boolean(localStorage.getItem("token"))
+    );
+
   useEffect(() => {
     const loadUser =
       async () => {
@@ -53,11 +58,16 @@ export function AuthProvider({
             return;
           }
 
-          localStorage.removeItem(
-            "token"
-          );
+          // Keep the session when the server is only temporarily unreachable.
+          if (error.response?.status === 401) {
+            localStorage.removeItem(
+              "token"
+            );
+          }
 
           setUser(null);
+        } finally {
+          setLoading(false);
         }
       };
 
@@ -68,6 +78,7 @@ export function AuthProvider({
     <AuthContext.Provider
       value={{
         user,
+        loading,
         setUser,
         inactiveInfo,
         setInactiveInfo,

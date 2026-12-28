@@ -18,6 +18,8 @@ import {
   addComment,
 } from "../../services/commentService";
 
+import Loading from "../../components/Loading";
+import StatusBadge from "../../components/StatusBadge";
 import ReviewModal from "../../components/ReviewModal";
 
 function IdeaDetailsPage() {
@@ -196,15 +198,13 @@ toast.success(
 
   if (loading) {
     return (
-      <div className="p-6">
-        Loading...
-      </div>
+      <Loading />
     );
   }
 
   if (!idea) {
     return (
-      <div className="p-6">
+      <div>
         Idea not found
       </div>
     );
@@ -212,6 +212,7 @@ toast.success(
 
   const canDelete =
   user &&
+  !user.isDemo &&
   (
     user.role === "Admin" ||
     user.role === "Reviewer" ||
@@ -219,24 +220,14 @@ toast.success(
   );
 
   
-  console.log("USER:", user);
-console.log("SUBMITTED BY:", idea.submittedBy);
-console.log("Logged in user:", user);
-console.log("Idea submitted by:", idea.submittedBy);
-console.log(
-  "Comparison:",
-  idea.submittedBy?._id,
-  user?._id
-);
-console.log("Can Delete:", canDelete);
   return (
-    <div className="p-6">
-      <div className="bg-white border rounded-xl p-6">
+    <div>
+      <div className="bg-white border border-gray-200 rounded-xl p-4 md:p-6">
 
       
 
         <div className="flex items-start justify-between">
-  <h1 className="text-3xl font-bold">
+  <h1 className="text-2xl md:text-3xl font-bold">
     {idea.title}
   </h1>
 
@@ -245,6 +236,7 @@ console.log("Can Delete:", canDelete);
       onClick={handleDeleteIdea}
       className="p-2 rounded-lg text-red-600 hover:bg-red-50 transition-colors"
       title="Delete Idea"
+      aria-label="Delete idea"
     >
       <Trash2 size={22} />
     </button>
@@ -269,7 +261,7 @@ console.log("Can Delete:", canDelete);
 
           <p>
             <strong>Status:</strong>{" "}
-            {idea.status}
+            <StatusBadge status={idea.status} />
           </p>
 
           <p>
@@ -389,6 +381,8 @@ console.log("Can Delete:", canDelete);
                 e.target.value
               )
             }
+            aria-label="Comment"
+            maxLength={2000}
             placeholder="Write a comment..."
             className="w-full border rounded-lg p-3 min-h-[100px]"
           />

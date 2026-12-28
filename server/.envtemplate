@@ -1,6 +1,7 @@
-PORT=
+PORT=5000
 MONGODB_URI=
 JWT_SECRET=
-EMAIL_USER=
-EMAIL_PASS=
+# Optional: only allow sign-ups from this domain, e.g. example.com
+ALLOWED_EMAIL_DOMAIN=
+# Optional: shown to users whose account is inactive
 ADMIN_EMAIL=

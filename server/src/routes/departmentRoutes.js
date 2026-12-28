@@ -19,6 +19,10 @@ const {
   "../middleware/roleMiddleware"
 );
 
+const {
+  blockDemo
+} = require("../middleware/demoMiddleware");
+
 const router = express.Router();
 
 router.get(
@@ -31,6 +35,7 @@ router.post(
   "/",
   protect,
   authorize("Admin"),
+  blockDemo,
   createDepartment
 );
 

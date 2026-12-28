@@ -15,6 +15,12 @@ export const loginUser = async (
   return response.data;
 };
 
+export const loginDemo = async (role) => {
+  const response = await api.post("/auth/demo", { role });
+
+  return response.data;
+};
+
 export const registerUser = async (
   email,
   password

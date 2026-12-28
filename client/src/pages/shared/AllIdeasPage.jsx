@@ -3,6 +3,9 @@ import {
   getAllIdeas,
   volunteerForIdea,
 } from "../../services/ideaService";
+import LoadError from "../../components/LoadError";
+import Loading from "../../components/Loading";
+import StatusBadge from "../../components/StatusBadge";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import toast from "react-hot-toast";
@@ -12,6 +15,8 @@ export default function AllIdeasPage() {
   const { user } = useAuth();
 
   const [ideas, setIdeas] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [searchTerm, setSearchTerm] =
     useState("");
 
@@ -30,6 +35,9 @@ export default function AllIdeasPage() {
       setIdeas(response.ideas || []);
     } catch (error) {
       console.error(error);
+      setFailed(true);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -72,14 +80,18 @@ export default function AllIdeasPage() {
         )
   );
 
+  if (loading) return <Loading />;
+  if (failed) return <LoadError />;
+
   return (
-    <div className="p-6">
+    <div>
       <h1 className="text-3xl font-bold mb-6">
         All Ideas
       </h1>
 
       <input
         type="text"
+        aria-label="Search ideas"
         placeholder="Search ideas..."
         value={searchTerm}
         onChange={(e) =>
@@ -112,7 +124,7 @@ export default function AllIdeasPage() {
             </h2>
 
             <p className="text-sm text-blue-600 mt-1 font-medium">
-              👤 By{" "}
+              By{" "}
               {idea.submittedBy?.name ||
                 "Unknown User"}
             </p>
@@ -122,18 +134,14 @@ export default function AllIdeasPage() {
             </p>
 
             <div className="flex flex-wrap gap-4 mt-4 text-sm text-gray-700">
-              <span>
-                📌 Status:{" "}
-                {idea.status}
-              </span>
+              <StatusBadge status={idea.status} />
 
               <span>
-                🏢 Department:{" "}
                 {idea.department}
               </span>
             </div>
 
-            {user?.role !== "Admin" && (
+            {user?.role !== "Admin" && idea.status === "Approved" && (
   <button
     onClick={(e) => {
       e.stopPropagation();

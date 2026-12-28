@@ -3,9 +3,11 @@ import {
   useLocation,
   useNavigate,
 } from "react-router-dom";
+import { X } from "lucide-react";
+import Logo from "./Logo";
 import { useAuth } from "../context/AuthContext";
 
-function Sidebar() {
+function Sidebar({ open, onClose }) {
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -29,27 +31,39 @@ function Sidebar() {
       : "block px-3 py-2 text-sm text-gray-500 hover:bg-gray-50 rounded-lg";
 
   return (
-    <div className="w-[220px] h-screen sticky top-0 bg-white border-r border-gray-200 flex flex-col">
+    <>
+      {open && (
+        <div
+          onClick={onClose}
+          className="fixed inset-0 bg-black/40 z-30 md:hidden"
+        />
+      )}
+
+    <nav
+      aria-label="Main"
+      onClick={(e) => e.target.closest("a, button") && onClose()}
+      className={`w-[240px] md:w-[220px] shrink-0 h-dvh fixed md:sticky top-0 left-0 z-40 bg-white border-r border-gray-200 flex-col overflow-y-auto ${
+        open ? "flex" : "hidden md:flex"
+      }`}
+    >
 
       {/* Logo */}
-<div
-  onClick={() => navigate("/")}
-  className="flex items-center gap-3 px-5 py-5 cursor-pointer hover:opacity-90 transition-opacity"
->        <div className="w-8 h-8 bg-[#1A56DB] rounded-lg flex items-center justify-center text-white transition-transform duration-200 group-hover:scale-105">
-  💡
-</div>
+<div className="flex items-center justify-between px-4 py-5">
+        <Link to="/" className="text-sm">
+          <Logo />
+        </Link>
 
-        <span className="text-sm font-medium">
-          OSB Kaizen
-        </span>
+        <button
+          type="button"
+          aria-label="Close menu"
+          className="p-1 text-gray-500 md:hidden"
+        >
+          <X size={20} />
+        </button>
       </div>
 
       {/* Menu */}
       <div className="px-3">
-
-        <p className="text-[10px] uppercase text-gray-400 px-2 mb-2">
-          Main
-        </p>
 
         <Link
           to="/"
@@ -159,15 +173,17 @@ function Sidebar() {
 
       {/* Logout */}
       <div className="mt-auto p-3">
-        <div
+        <button
+          type="button"
           onClick={handleLogout}
-          className="px-3 py-2 text-sm text-gray-500 cursor-pointer hover:bg-gray-50 rounded-lg"
+          className="w-full text-left px-3 py-2 text-sm text-gray-500 hover:bg-gray-50 rounded-lg"
         >
-          Logout
-        </div>
+          Log out
+        </button>
       </div>
 
-    </div>
+    </nav>
+    </>
   );
 }
 

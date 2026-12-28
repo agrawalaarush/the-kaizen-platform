@@ -15,6 +15,10 @@ const {
   authorize
 } = require("../middleware/roleMiddleware");
 
+const {
+  blockDemo
+} = require("../middleware/demoMiddleware");
+
 const router = express.Router();
 
 router.get(
@@ -28,6 +32,7 @@ router.patch(
   "/:id/role",
   protect,
   authorize("Admin"),
+  blockDemo,
   updateUserRole
 );
 
@@ -35,6 +40,7 @@ router.patch(
   "/:id/department",
   protect,
   authorize("Admin"),
+  blockDemo,
   updateUserDepartment
 );
 
@@ -42,6 +48,7 @@ router.patch(
   "/:id/status",
   protect,
   authorize("Admin"),
+  blockDemo,
   updateUserStatus
 );
 

@@ -2,7 +2,7 @@
 
 ## User
 Aarush Agrawal
-OSB India Internship
+Internship project, June to July 2026
 
 ## Tech Stack
 Frontend:
@@ -20,7 +20,7 @@ Database:
 ## Authentication
 - JWT
 - bcrypt
-- @osb.co.uk emails only
+- Optional sign-up limit to one email domain
 
 ## Registration Flow
 - User enters email + password

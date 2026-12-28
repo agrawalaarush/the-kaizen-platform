@@ -25,6 +25,10 @@ const {
   protect,
 } = require("../middleware/authMiddleware");
 
+const {
+  blockDemo
+} = require("../middleware/demoMiddleware");
+
 const router = express.Router();
 
 /* =========================
@@ -122,6 +126,7 @@ router.patch(
 router.delete(
   "/:id",
   protect,
+  blockDemo,
   deleteIdea
 );
 

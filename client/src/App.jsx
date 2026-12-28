@@ -1,3 +1,4 @@
+import { lazy, Suspense, useState } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 import { useAuth } from "./context/AuthContext";
 
@@ -6,12 +7,10 @@ import LoginPage from "./pages/auth/LoginPage";
 import RegisterPage from "./pages/auth/RegisterPage";
 import InactiveAccountPage from "./pages/auth/InactiveAccountPage";
 
-import DashboardPage from "./pages/employee/DashboardPage";
 import SubmitIdeaPage from "./pages/employee/SubmitIdeaPage";
 import MyIdeasPage from "./pages/employee/MyIdeasPage";
 import VolunteeredPage from "./pages/employee/VolunteeredPage";
 
-import ReviewerDashboard from "./pages/reviewer/ReviewerDashboard";
 import PendingIdeasPage from "./pages/reviewer/PendingIdeasPage";
 import MyReviewedIdeasPage from "./pages/reviewer/MyReviewedIdeasPage";
 
@@ -20,19 +19,28 @@ import AllIdeasPage from "./pages/shared/AllIdeasPage";
 import UserManagementPage from "./pages/admin/UserManagementPage";
 import CategoryManagementPage from "./pages/admin/CategoryManagementPage";
 import DepartmentManagementPage from "./pages/admin/DepartmentManagementPage";
-import AdminDashboard from "./pages/admin/AdminDashboard";
 
+import Loading from "./components/Loading";
 import MainLayout from "./layouts/MainLayout";
-import { useState } from "react";
+
+// Dashboards pull in the chart library, so load them only when needed.
+const DashboardPage = lazy(() => import("./pages/employee/DashboardPage"));
+const ReviewerDashboard = lazy(() => import("./pages/reviewer/ReviewerDashboard"));
+const AdminDashboard = lazy(() => import("./pages/admin/AdminDashboard"));
 
 function App() {
   const {
     user,
+    loading,
     inactiveInfo,
   } = useAuth();
 
   const [showRegister, setShowRegister] =
     useState(false);
+
+  if (loading) {
+    return <Loading />;
+  }
 
   // Show inactive account page
   if (inactiveInfo) {
@@ -58,6 +66,7 @@ function App() {
 
   return (
     <MainLayout>
+      <Suspense fallback={<Loading />}>
       <Routes>
         {/* Dashboard */}
         <Route
@@ -165,6 +174,7 @@ function App() {
           element={<Navigate to="/" replace />}
         />
       </Routes>
+      </Suspense>
     </MainLayout>
   );
 }

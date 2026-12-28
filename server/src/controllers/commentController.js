@@ -1,47 +1,22 @@
-const commentService = require(
-  "../services/commentService"
-);
+const commentService = require("../services/commentService");
 
-const addComment = async (
-  req,
-  res,
-  next
-) => {
-  try {
-    const comment =
-      await commentService.addComment(
-        req.params.id,
-        req.user.id,
-        req.body.text
-      );
+const addComment = async (req, res) => {
+  const comment = await commentService.addComment(
+    req.params.id,
+    req.user,
+    req.body.text
+  );
 
-    res.status(201).json({
-      success: true,
-      comment,
-    });
-  } catch (error) {
-    next(error);
-  }
+  res.status(201).json({ success: true, comment });
 };
 
-const getCommentsByIdea = async (
-  req,
-  res,
-  next
-) => {
-  try {
-    const comments =
-      await commentService.getCommentsByIdea(
-        req.params.id
-      );
+const getCommentsByIdea = async (req, res) => {
+  const comments = await commentService.getCommentsByIdea(
+    req.params.id,
+    req.user
+  );
 
-    res.status(200).json({
-      success: true,
-      comments,
-    });
-  } catch (error) {
-    next(error);
-  }
+  res.status(200).json({ success: true, comments });
 };
 
 module.exports = {

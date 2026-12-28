@@ -1,131 +1,67 @@
 const userService = require("../services/userService");
-const getAllUsers = async (req, res) => {
-  try {
-    const users = await userService.getAllUsers();
+const httpError = require("../utils/httpError");
 
-    res.status(200).json({
-      success: true,
-      count: users.length,
-      users
-    });
+const isSelf = (req) => req.user._id.toString() === req.params.id;
 
-  } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: error.message
-    });
+const sendUser = (res, message, user) => {
+  if (!user) {
+    throw httpError(404, "User not found");
   }
+
+  res.status(200).json({ success: true, message, user });
+};
+
+const getAllUsers = async (req, res) => {
+  const users = await userService.getAllUsers(req.user);
+
+  res.status(200).json({ success: true, count: users.length, users });
 };
 
 const updateUserRole = async (req, res) => {
-  try {
-    const { role } = req.body;
+  const { role } = req.body;
 
-    const allowedRoles = [
-      "Employee",
-      "Reviewer",
-      "Admin"
-    ];
-
-    if (!allowedRoles.includes(role)) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid role"
-      });
-    }
-    // Prevent admin from removing their own admin role
-    if (
-      req.user._id.toString() === req.params.id &&
-      role !== "Admin"
-    ) {
-      return res.status(400).json({
-        success: false,
-        message: "You cannot remove your own Admin role"
-      });
-    }
-    const user = await userService.updateUserRole(
-      req.params.id,
-      role
-    );
-
-    res.status(200).json({
-      success: true,
-      message: "Role updated successfully",
-      user
-    });
-
-  } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: error.message
-    });
+  if (!["Employee", "Reviewer", "Admin"].includes(role)) {
+    throw httpError(400, "Invalid role");
   }
+
+  if (isSelf(req) && role !== "Admin") {
+    throw httpError(400, "You cannot remove your own Admin role");
+  }
+
+  const user = await userService.updateUserRole(req.params.id, role);
+
+  sendUser(res, "Role updated successfully", user);
 };
 
-const updateUserDepartment = async (
-  req,
-  res
-) => {
-  try {
-    const { department } = req.body;
+const updateUserDepartment = async (req, res) => {
+  const { department } = req.body;
 
-    const user =
-      await userService.updateUserDepartment(
-        req.params.id,
-        department
-      );
-
-    res.status(200).json({
-      success: true,
-      message:
-        "Department updated successfully",
-      user,
-    });
-  } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: error.message,
-    });
+  if (typeof department !== "string" || !department) {
+    throw httpError(400, "Department is required");
   }
+
+  const user = await userService.updateUserDepartment(
+    req.params.id,
+    department
+  );
+
+  sendUser(res, "Department updated successfully", user);
 };
 
-const updateUserStatus = async (
-  req,
-  res
-) => {
-  try {
-    const { isActive } = req.body;
+const updateUserStatus = async (req, res) => {
+  const { isActive } = req.body;
 
-    if (
-      req.user._id.toString() ===
-        req.params.id &&
-      isActive === false
-    ) {
-      return res.status(400).json({
-        success: false,
-        message:
-          "You cannot deactivate your own account",
-      });
-    }
-
-    const user =
-      await userService.updateUserStatus(
-        req.params.id,
-        isActive
-      );
-
-    res.status(200).json({
-      success: true,
-      message:
-        "User status updated successfully",
-      user,
-    });
-  } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: error.message,
-    });
+  if (typeof isActive !== "boolean") {
+    throw httpError(400, "isActive must be true or false");
   }
+
+  if (isSelf(req) && !isActive) {
+    throw httpError(400, "You cannot deactivate your own account");
+  }
+
+  const user = await userService.updateUserStatus(req.params.id, isActive);
+
+  sendUser(res, "User status updated successfully", user);
 };
 
 module.exports = {

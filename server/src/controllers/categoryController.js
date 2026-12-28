@@ -1,53 +1,23 @@
-const categoryService = require(
-  "../services/categoryService"
-);
+const categoryService = require("../services/categoryService");
 
-const createCategory = async (
-  req,
-  res
-) => {
-  try {
-    const category =
-      await categoryService.createCategory(
-        req.body
-      );
+const createCategory = async (req, res) => {
+  const { name, description } = req.body;
+  const category = await categoryService.createCategory({ name, description });
 
-    res.status(201).json({
-      success: true,
-      category
-    });
-
-  } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: error.message
-    });
-  }
+  res.status(201).json({ success: true, category });
 };
 
-const getAllCategories = async (
-  req,
-  res
-) => {
-  try {
-    const categories =
-      await categoryService.getAllCategories();
+const getAllCategories = async (req, res) => {
+  const categories = await categoryService.getAllCategories();
 
-    res.status(200).json({
-      success: true,
-      count: categories.length,
-      categories
-    });
-
-  } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: error.message
-    });
-  }
+  res.status(200).json({
+    success: true,
+    count: categories.length,
+    categories,
+  });
 };
 
 module.exports = {
   createCategory,
-  getAllCategories
+  getAllCategories,
 };

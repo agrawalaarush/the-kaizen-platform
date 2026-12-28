@@ -5,6 +5,8 @@ import {
   getEmployeeDashboard,
 } from "../../services/dashboardService";
 
+import LoadError from "../../components/LoadError";
+import Loading from "../../components/Loading";
 import StatCard from "../../components/StatCard";
 import IdeaCard from "../../components/IdeaCard";
 
@@ -15,6 +17,7 @@ import SubmissionLineChart from "../../components/dashboard/SubmissionLineChart"
 function DashboardPage() {
   const [dashboard, setDashboard] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
 
   const navigate = useNavigate();
 
@@ -29,6 +32,7 @@ function DashboardPage() {
         setDashboard(response.dashboard);
       } catch (error) {
         console.error(error);
+        setFailed(true);
       } finally {
         setLoading(false);
       }
@@ -37,23 +41,17 @@ function DashboardPage() {
     loadDashboard();
   }, []);
 
-  if (loading) {
-    return (
-      <div className="p-6">
-        Loading dashboard...
-      </div>
-    );
-  }
+  if (loading) return <Loading />;
+  if (failed) return <LoadError />;
 
   return (
-    <div className="p-6">
-
+    <div>
       <DashboardHeader
         title="Employee Dashboard"
       />
 
       {/* Statistics */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6 mb-8">
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-4 md:gap-6 mb-8">
 
         <div
           onClick={() => navigate("/my-ideas")}

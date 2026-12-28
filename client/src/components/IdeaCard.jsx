@@ -9,7 +9,7 @@ function IdeaCard({
   return (
     <div
       onClick={onClick}
-      className="flex items-center justify-between py-4 px-2 border-b border-gray-100 cursor-pointer hover:bg-gray-50 transition-colors"
+      className="flex items-center justify-between gap-4 py-4 px-2 border-b border-gray-100 cursor-pointer hover:bg-gray-50 transition-colors"
     >
       <div>
         <h3 className="font-medium text-gray-900">

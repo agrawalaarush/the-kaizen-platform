@@ -5,11 +5,15 @@ import {
   updateUserDepartment,
   updateUserStatus,
 } from "../../services/userService";
+import Loading from "../../components/Loading";
+import { useAuth } from "../../context/AuthContext";
 import toast from "react-hot-toast";
 
 const UserManagementPage = () => {
   const [users, setUsers] = useState([]);
 
+  const [loading, setLoading] = useState(true);
+  const { user: currentUser } = useAuth();
   const token = localStorage.getItem("token");
 
   const fetchUsers = async () => {
@@ -18,6 +22,9 @@ const UserManagementPage = () => {
       setUsers(data.users);
     } catch (error) {
       console.error(error);
+      toast.error("Couldn't load users");
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -25,70 +32,27 @@ const UserManagementPage = () => {
     fetchUsers();
   }, []);
 
-  const handleRoleChange = async (
-    userId,
-    role
-  ) => {
-    try {
-      await updateUserRole(
-        userId,
-        role,
-        token
-      );
+  const handleUpdate = async (userId) => {
+    const valueOf = (field) =>
+      document.getElementById(`${field}-${userId}`).value;
 
-      fetchUsers();
+    try {
+      await updateUserRole(userId, valueOf("role"), token);
+      await updateUserDepartment(userId, valueOf("department"), token);
+      await updateUserStatus(userId, valueOf("status") === "true", token);
+      toast.success("User updated successfully");
     } catch (error) {
       console.error(error);
-toast.error(
-  error?.response?.data?.message ||
-  "Failed to update role"
-);    }
-  };
-
-  const handleDepartmentChange = async (
-    userId,
-    department
-  ) => {
-    try {
-      await updateUserDepartment(
-        userId,
-        department,
-        token
-      );
-
-      fetchUsers();
-    } catch (error) {
-      console.error(error);
-toast.error(
-  error?.response?.data?.message ||
-  "Failed to update department"
-);    }
-  };
-
-  const handleStatusChange = async (
-    userId,
-    isActive
-  ) => {
-    try {
-      await updateUserStatus(
-        userId,
-        isActive,
-        token
-      );
-
-      fetchUsers();
-    } catch (error) {
-      console.error(error);
-
       toast.error(
-  error?.response?.data?.message ||
-    "Failed to update status"
-);
+        error.response?.data?.message || "Failed to update user"
+      );
     }
+
+    fetchUsers();
   };
 
   return (
-    <div className="p-6 max-w-7xl mx-auto">
+    <div className="max-w-7xl mx-auto">
       <div className="mb-6">
         <h1 className="text-3xl font-bold text-gray-900">
           Manage Users
@@ -97,12 +61,15 @@ toast.error(
         <p className="text-gray-500 mt-1">
           Manage user roles, departments and
           account status
+          {currentUser.isDemo && " (view only in the demo)"}
         </p>
       </div>
 
       <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full">
+        {loading && <Loading />}
+
+        <div className={loading ? "hidden" : "overflow-x-auto"}>
+          <table className="w-full min-w-[900px]">
             <thead className="bg-gray-50">
               <tr>
                 <th className="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
@@ -257,35 +224,13 @@ toast.error(
 
                   <td className="px-6 py-4">
                     <button
-                      onClick={async () => {
-                        await handleRoleChange(
-                          user._id,
-                          document.getElementById(
-                            `role-${user._id}`
-                          ).value
-                        );
-
-                        await handleDepartmentChange(
-                          user._id,
-                          document.getElementById(
-                            `department-${user._id}`
-                          ).value
-                        );
-
-                        await handleStatusChange(
-                          user._id,
-                          document.getElementById(
-                            `status-${user._id}`
-                          ).value ===
-                            "true"
-                        );
-                        toast.success(
-  "User updated successfully"
-);
-                      }}
+                      disabled={currentUser.isDemo}
+                      onClick={() => handleUpdate(user._id)}
                       className="
                         bg-[#1A56DB]
                         hover:bg-[#1748B5]
+                        disabled:opacity-50
+                        disabled:hover:bg-[#1A56DB]
                         text-white
                         font-medium
                         px-5

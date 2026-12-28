@@ -5,12 +5,14 @@ const ideaSchema = new mongoose.Schema(
     title: {
       type: String,
       required: true,
+      maxlength: 150,
       trim: true
     },
 
     description: {
       type: String,
       required: true,
+      maxlength: 5000,
       trim: true
     },
 
@@ -43,8 +45,14 @@ reviewedAt: {
 
 reviewComment: {
   type: String,
+  maxlength: 2000,
   default: ""
 },
+
+    isDemo: {
+      type: Boolean,
+      default: false
+    },
 
     status: {
       type: String,

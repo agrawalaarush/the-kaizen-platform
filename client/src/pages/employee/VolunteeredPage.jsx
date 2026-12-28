@@ -3,10 +3,15 @@ import { useNavigate } from "react-router-dom";
 import { Search } from "lucide-react";
 
 import { getMyVolunteering } from "../../services/ideaService";
+import LoadError from "../../components/LoadError";
+import Loading from "../../components/Loading";
 import IdeaCard from "../../components/IdeaCard";
 
 function VolunteeredPage() {
   const [volunteeredIdeas, setVolunteeredIdeas] = useState([]);
+
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
 
   const navigate = useNavigate();
 
@@ -18,21 +23,22 @@ function VolunteeredPage() {
         const response =
           await getMyVolunteering(token);
 
-        console.log(
-          "VOLUNTEERING RESPONSE:",
-          response
-        );
-
         setVolunteeredIdeas(
           response.volunteering || []
         );
       } catch (error) {
         console.error(error);
+        setFailed(true);
+      } finally {
+        setLoading(false);
       }
     };
 
     fetchVolunteeredIdeas();
   }, []);
+
+  if (loading) return <Loading />;
+  if (failed) return <LoadError />;
 
   return (
     <div>

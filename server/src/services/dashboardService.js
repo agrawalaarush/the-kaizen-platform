@@ -1,27 +1,44 @@
 const Idea = require("../models/idea");
 const Volunteer = require("../models/Volunteer");
+const workspace = require("../utils/workspace");
 
-const getAdminDashboardStats = async () => {
-  const [
-    totalIdeas,
-    pendingIdeas,
-    approvedIdeas,
-    implementedIdeas,
-    rejectedIdeas,
-  ] = await Promise.all([
-    Idea.countDocuments(),
-    Idea.countDocuments({ status: "Pending Review" }),
-    Idea.countDocuments({ status: "Approved" }),
-    Idea.countDocuments({ status: "Implemented" }),
-    Idea.countDocuments({ status: "Rejected" }),
+const countBy = (user, field) =>
+  Idea.aggregate([
+    { $match: workspace(user) },
+    { $group: { _id: `$${field}`, count: { $sum: 1 } } },
+    { $sort: { count: -1 } },
   ]);
+
+const getAdminDashboardStats = async (user) => {
+  const [byStatus, ideasByCategory, ideasByDepartment] = await Promise.all([
+    countBy(user, "status"),
+    countBy(user, "category"),
+    countBy(user, "department"),
+  ]);
+
+  const count = (status) =>
+    byStatus.find((item) => item._id === status)?.count || 0;
+
+  const totalIdeas = byStatus.reduce((sum, item) => sum + item.count, 0);
+  const approvedIdeas = count("Approved");
+  const inProgressIdeas = count("In Progress");
+  const implementedIdeas = count("Implemented");
+  const rejectedIdeas = count("Rejected");
+
+  // In-progress and implemented ideas were approved first.
+  const everApproved = approvedIdeas + inProgressIdeas + implementedIdeas;
+  const reviewed = everApproved + rejectedIdeas;
 
   return {
     totalIdeas,
-    pendingIdeas,
+    pendingIdeas: count("Pending Review"),
     approvedIdeas,
+    inProgressIdeas,
     implementedIdeas,
     rejectedIdeas,
+    approvalRate: reviewed ? Math.round((everApproved / reviewed) * 100) : 0,
+    ideasByCategory,
+    ideasByDepartment,
   };
 };
 
@@ -142,14 +159,19 @@ const getEmployeeDashboard = async (userId) => {
   };
 };
 
-const getReviewerDashboard = async (userId) => {
+const getReviewerDashboard = async (user) => {
+  const userId = user._id;
+
   const [
     pendingIdeas,
     reviewedIdeas,
     approved,
     rejected,
   ] = await Promise.all([
-    Idea.find({ status: "Pending Review" })
+    Idea.find({
+      ...workspace(user),
+      status: "Pending Review",
+    })
       .select(
         "title category department status createdAt submittedBy"
       )

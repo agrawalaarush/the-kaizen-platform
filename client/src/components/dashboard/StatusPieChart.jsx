@@ -7,11 +7,11 @@ import {
 } from "recharts";
 
 const COLORS = {
-  "Pending Review": "#3B82F6",
+  "Pending Review": "#F59E0B",
   Approved: "#22C55E",
   Rejected: "#EF4444",
-  "In Progress": "#F59E0B",
-  Implemented: "#8B5CF6",
+  "In Progress": "#8B5CF6",
+  Implemented: "#2563EB",
 };
 
 function StatusPieChart({ data }) {
@@ -32,7 +32,7 @@ function StatusPieChart({ data }) {
 
   return (
     <div
-      className="bg-white rounded-2xl border border-[#e7eaef] p-6 h-[340px]"
+      className="bg-white rounded-2xl border border-[#e7eaef] p-6"
       style={{
         boxShadow: "0 1px 2px rgba(16,24,40,.03)",
       }}
@@ -53,9 +53,9 @@ function StatusPieChart({ data }) {
         </p>
       </div>
 
-      <div className="flex items-center justify-between h-[240px]">
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 sm:h-[240px]">
         {/* Donut Chart */}
-        <div className="relative w-[60%] h-full">
+        <div className="relative w-full sm:w-[60%] h-[220px] sm:h-full">
           <ResponsiveContainer
             width="100%"
             height="100%"
@@ -105,7 +105,7 @@ function StatusPieChart({ data }) {
         </div>
 
         {/* Legend */}
-        <div className="w-[40%] space-y-4">
+        <div className="w-full sm:w-[40%] space-y-3">
           {chartData.map((item) => (
             <div
               key={item.name}
